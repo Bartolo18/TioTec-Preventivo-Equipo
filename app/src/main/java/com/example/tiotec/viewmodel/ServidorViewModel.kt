@@ -24,7 +24,9 @@ data class ServidorEstado(
     val errores: List<String> = emptyList(),
     val mensaje: String = "",
     val fallo: Boolean = false,
-    val consultado: Boolean = false
+    val consultado: Boolean = false,
+    val erroresPorCampo: Map<String, String> = emptyMap(),
+    val validarMientrasEscribe: Boolean = false
 )
 
 class ServidorViewModel(
@@ -41,6 +43,8 @@ class ServidorViewModel(
                 editando = null,
                 mostrarFormulario = true,
                 errores = emptyList(),
+                erroresPorCampo = emptyMap(),
+                validarMientrasEscribe = false,
                 mensaje = "",
                 fallo = false
             )
@@ -50,13 +54,17 @@ class ServidorViewModel(
     fun cancelar() {
         if (estado.value.ocupado) return
         mutable.update {
-            it.copy(mostrarFormulario = false, editando = null, errores = emptyList())
+            it.copy(mostrarFormulario = false, editando = null, errores = emptyList(),
+                erroresPorCampo = emptyMap(), validarMientrasEscribe = false)
         }
     }
 
     fun cambiar(datos: DatosRevision) {
         if (estado.value.ocupado) return
-        mutable.update { it.copy(datos = datos, errores = emptyList()) }
+        mutable.update {
+            val campos = if (it.validarMientrasEscribe) datos.erroresPorCampo() else emptyMap()
+            it.copy(datos = datos, errores = campos.values.distinct(), erroresPorCampo = campos)
+        }
     }
 
     fun consultar() = operar {
@@ -77,7 +85,9 @@ class ServidorViewModel(
                 datos = revision.datos(),
                 editando = id,
                 mostrarFormulario = true,
-                errores = emptyList()
+                errores = emptyList(),
+                erroresPorCampo = emptyMap(),
+                validarMientrasEscribe = false
             )
         }
     }
@@ -85,9 +95,10 @@ class ServidorViewModel(
     fun guardar() {
         if (estado.value.ocupado) return
 
-        val errores = estado.value.datos.errores()
-        if (errores.isNotEmpty()) {
-            mutable.update { it.copy(errores = errores) }
+        val campos = estado.value.datos.erroresPorCampo()
+        if (campos.isNotEmpty()) {
+            mutable.update { it.copy(errores = campos.values.distinct(), erroresPorCampo = campos,
+                validarMientrasEscribe = true) }
             return
         }
 
@@ -102,6 +113,9 @@ class ServidorViewModel(
                     mostrarFormulario = false,
                     editando = null,
                     datos = DatosRevision(),
+                    errores = emptyList(),
+                    erroresPorCampo = emptyMap(),
+                    validarMientrasEscribe = false,
                     consultado = true,
                     mensaje = if (id == null) {
                         "Evaluación creada en el servidor."

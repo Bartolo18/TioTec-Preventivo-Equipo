@@ -9,14 +9,19 @@ data class DatosRevision(
     val respuestas: List<String> = List(4) { "" },
     val accionesHechas: Int = 0
 ) {
-    fun errores(): List<String> = buildList {
-        if (nombre.trim().length !in 2..40) add("Nombre ficticio: entre 2 y 40 caracteres.")
-        if (dispositivo.trim().length !in 2..50) add("Dispositivo: entre 2 y 50 caracteres.")
-        if (sistema.trim().length !in 2..30) add("Sistema: entre 2 y 30 caracteres.")
-        if (experiencia !in experiencias) add("Selecciona un nivel válido.")
-        if (diasRevision !in 7..90) add("La próxima revisión debe ser entre 7 y 90 días.")
-        if (respuestas.size != 4 || respuestas.any { it !in respuestasValidas }) add("Responde las cuatro preguntas.")
-        if (accionesHechas !in 0..15) add("El avance de acciones no es válido.")
+    fun errores(): List<String> = erroresPorCampo().values.distinct()
+
+    fun erroresPorCampo(): Map<String, String> = buildMap {
+        if (nombre.trim().length !in 2..40) put("nombre", "Nombre ficticio: entre 2 y 40 caracteres.")
+        if (dispositivo.trim().length !in 2..50) put("dispositivo", "Dispositivo: entre 2 y 50 caracteres.")
+        if (sistema.trim().length !in 2..30) put("sistema", "Sistema: entre 2 y 30 caracteres.")
+        if (experiencia !in experiencias) put("experiencia", "Selecciona un nivel válido.")
+        if (diasRevision !in 7..90) put("diasRevision", "La próxima revisión debe ser entre 7 y 90 días.")
+        for (i in 0..3) {
+            if (respuestas.getOrNull(i) !in respuestasValidas) put("respuesta$i", "Responde las cuatro preguntas.")
+        }
+        if (respuestas.size != 4) put("respuestas", "Responde las cuatro preguntas.")
+        if (accionesHechas !in 0..15) put("accionesHechas", "El avance de acciones no es válido.")
     }
     fun normalizados() = copy(nombre = nombre.trim(), dispositivo = dispositivo.trim(), sistema = sistema.trim())
 }
