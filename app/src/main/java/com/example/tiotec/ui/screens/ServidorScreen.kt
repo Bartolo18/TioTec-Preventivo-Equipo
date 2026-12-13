@@ -31,17 +31,26 @@ fun ServidorScreen(vm: ServidorViewModel = viewModel()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(if (e.editando == null) "Nueva evaluación ficticia" else "Editar #${e.editando}", style = MaterialTheme.typography.titleLarge)
                 val d = e.datos
-                OutlinedTextField(d.nombre, { vm.cambiar(d.copy(nombre = it)) }, label = { Text("Nombre ficticio") }, enabled = !e.ocupado, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(d.dispositivo, { vm.cambiar(d.copy(dispositivo = it)) }, label = { Text("Dispositivo de prueba") }, enabled = !e.ocupado, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(d.sistema, { vm.cambiar(d.copy(sistema = it)) }, label = { Text("Sistema") }, enabled = !e.ocupado, singleLine = true, modifier = Modifier.fillMaxWidth())
+                val errores = e.erroresPorCampo
+                OutlinedTextField(d.nombre, { vm.cambiar(d.copy(nombre = it)) }, label = { Text("Nombre ficticio") },
+                    isError = "nombre" in errores, supportingText = { ErrorCampo(errores["nombre"]) },
+                    enabled = !e.ocupado, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(d.dispositivo, { vm.cambiar(d.copy(dispositivo = it)) }, label = { Text("Dispositivo de prueba") },
+                    isError = "dispositivo" in errores, supportingText = { ErrorCampo(errores["dispositivo"]) },
+                    enabled = !e.ocupado, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(d.sistema, { vm.cambiar(d.copy(sistema = it)) }, label = { Text("Sistema") },
+                    isError = "sistema" in errores, supportingText = { ErrorCampo(errores["sistema"]) },
+                    enabled = !e.ocupado, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Text("Experiencia")
                 OpcionesServidor(experiencias, d.experiencia, !e.ocupado) { vm.cambiar(d.copy(experiencia = it)) }
+                ErrorCampo(errores["experiencia"])
                 preguntas.forEachIndexed { i, p ->
                     Text(p.texto, fontWeight = FontWeight.SemiBold)
                     OpcionesServidor(respuestasValidas, d.respuestas[i], !e.ocupado) { r ->
                         vm.cambiar(d.copy(respuestas = d.respuestas.toMutableList().apply { set(i, r) },
                             accionesHechas = d.accionesHechas and (1 shl i).inv()))
                     }
+                    ErrorCampo(errores["respuesta$i"])
                     if (e.editando != null && d.respuestas[i] != "Sí") Row {
                         Checkbox(d.accionesHechas and (1 shl i) != 0, { hecha ->
                             vm.cambiar(d.copy(accionesHechas = if (hecha) d.accionesHechas or (1 shl i) else d.accionesHechas and (1 shl i).inv()))
@@ -51,7 +60,9 @@ fun ServidorScreen(vm: ServidorViewModel = viewModel()) {
                 }
                 Text("Próxima revisión: ${d.diasRevision} días")
                 Slider(d.diasRevision.toFloat(), { vm.cambiar(d.copy(diasRevision = it.roundToInt())) }, enabled = !e.ocupado, valueRange = 7f..90f)
-                e.errores.forEach { Text(it, color = MaterialTheme.colorScheme.error) }
+                ErrorCampo(errores["diasRevision"])
+                ErrorCampo(errores["respuestas"])
+                ErrorCampo(errores["accionesHechas"])
                 Row {
                     Button(onClick = vm::guardar, enabled = !e.ocupado) { Text("Guardar en servidor") }
                     TextButton(onClick = vm::cancelar, enabled = !e.ocupado) { Text("Cancelar") }

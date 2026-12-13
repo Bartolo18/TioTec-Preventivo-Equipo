@@ -137,7 +137,7 @@ private fun Opciones(opciones: List<String>, valor: String, cambiar: (String) ->
 }
 
 @Composable
-private fun ErrorCampo(error: String?) {
+internal fun ErrorCampo(error: String?) {
     if (error != null) {
         Row(
             modifier = Modifier.fillMaxWidth(),
